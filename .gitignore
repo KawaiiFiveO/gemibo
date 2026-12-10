@@ -1,0 +1,4 @@
+# Written by Claude Code when the mod loads; lists this machine's MCP tools.
+.claude-plugin/types/
+
+node_modules/

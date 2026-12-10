@@ -1,0 +1,11 @@
+{
+  "name": "onehalf",
+  "owner": { "name": "OneHalf" },
+  "plugins": [
+    {
+      "name": "gemibo",
+      "source": "./",
+      "description": "Gemibo persona with lines tinted soft green, and a colorful Gemibo status line"
+    }
+  ]
+}

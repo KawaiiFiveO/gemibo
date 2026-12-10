@@ -1,0 +1,74 @@
+{
+  "name": "gemibo",
+  "version": "0.1.0",
+  "description": "Gemibo persona with lines tinted soft green, and a colorful Gemibo status line",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "chance": {
+      "type": "number",
+      "title": "Gemibo chance",
+      "description": "Percent chance (0-100) that a reply uses the Gemibo bit",
+      "default": 20
+    },
+    "tint": {
+      "type": "string",
+      "title": "Gemibo tint",
+      "description": "Color of Gemibo lines, as a hex value or color name",
+      "default": "#8fd19e"
+    },
+    "statusLine": {
+      "type": "boolean",
+      "title": "Gemibo status line",
+      "description": "Show the Gemibo status line under the prompt",
+      "default": true
+    },
+    "statusModelColor": {
+      "type": "string",
+      "title": "Status line model color",
+      "description": "Color of the model name, as a hex value or color name",
+      "default": "#7dd3fc"
+    },
+    "statusEffortColor": {
+      "type": "string",
+      "title": "Status line effort color",
+      "description": "Color of the effort level, as a hex value or color name",
+      "default": "#c4a484"
+    },
+    "statusLabelColor": {
+      "type": "string",
+      "title": "Status line label color",
+      "description": "Color of labels and separators, as a hex value or color name",
+      "default": "#475569"
+    },
+    "statusDimColor": {
+      "type": "string",
+      "title": "Status line dim color",
+      "description": "Color of reset times, context size, and folder, as a hex value or color name",
+      "default": "#64748b"
+    },
+    "statusBranchColor": {
+      "type": "string",
+      "title": "Status line branch color",
+      "description": "Color of the git branch, as a hex value or color name",
+      "default": "#5fb877"
+    },
+    "statusGoodColor": {
+      "type": "string",
+      "title": "Status line normal usage color",
+      "description": "Color of usage below its warning threshold; empty uses Gemibo tint",
+      "default": ""
+    },
+    "statusWarnColor": {
+      "type": "string",
+      "title": "Status line warning color",
+      "description": "Color of usage past its warning threshold, as a hex value or color name",
+      "default": "#d97706"
+    },
+    "statusBadColor": {
+      "type": "string",
+      "title": "Status line critical color",
+      "description": "Color of usage past its critical threshold, as a hex value or color name",
+      "default": "#dc2626"
+    }
+  }
+}

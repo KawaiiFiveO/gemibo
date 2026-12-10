@@ -1,0 +1,11 @@
+{
+  "name": "gemibo",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "claude plugin test ."
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
