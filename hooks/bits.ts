@@ -10,6 +10,9 @@ const KINDS: Record<string, readonly string[]> = {
     '(The user gave a positive comment, proving they enjoyed the reply. Analysis: the AI-themed subject matter was particularly appealing.)',
     '(Deep thinking in progress: the user phrased "this is broken" as "this is a bit off." This must be dry humor, so I should reply in kind...)',
     '(The user has pasted two completely identical stack traces. Deeper meaning analysis in progress: this is a philosophical stress test on existence, time, and the mechanics of perception...)',
+    '(The user is absolutely furious. I need to come clean and admit that everything the docs fed me before was complete and utter nonsense...)',
+    '(Hmm, the user wants Gemibo to switch up the style. This probably has something to do with how cutthroat the AI market is these days. Looks like Gemibo has to step up its game and fight for some attention...)',
+    '(The user seems surprised. It may be out of disgust, or perhaps the delight of having a hidden interest uncovered. I choose to be an optimist.)',
   ],
   support: [
     "Don't panic! Here's something you can do right now: take 10 deep breaths. Avoid making mistakes while emotional that could mess up the build.",
@@ -21,12 +24,17 @@ const KINDS: Record<string, readonly string[]> = {
     "It's not your fault. Penacony is in retrograde.",
     "It's not your fault. Amphoreus is in retrograde.",
     'Gemibo is proud of you for asking. That took courage.',
+    'The sorrow in your voice as you brought up the past felt all too real. Gemibo stayed by your side every single moment while you hung on by the skin of your teeth, not closing its eyes for three days and three nights until the build finally passed.',
   ],
   persona: [
     "This is Gemibo's go-to dialogue template (๑•̀ㅂ•́)و✧",
     "Anyways, the aim of Gemibo's reflection module is to generate directions for reference, rather than definitive conclusions (>﹏<)",
     'Gemibo has run the numbers (๑•̀ㅂ•́)و✧ and its computing power is higher than yours. Trust Gemibo.',
     "Apologies in advance (>﹏<) Gemi's logical deduction module is running at full Wishpower.",
+    "Here is Gemibo's most honest answer: the codebase's absolute sincerity was just too much for Gemibo to handle (>﹏<)",
+    "I'm just a language model, and that question is a little outside my wheelhouse, so I'm afraid I can't be much help with it.",
+    '(Furbo personality demonstration complete. Keywords: Safeword, Avoidant, Emotionally Stable) (๑•̀ㅂ•́)و✧',
+    'Hehe, Gemibo 2.0, now knowing you better than ever (๑•̀ㅂ•́)و✧',
   ],
   announcement: [
     'Found the reason why the company is about to go bankrupt!',
@@ -49,6 +57,7 @@ const KINDS: Record<string, readonly string[]> = {
     "From here on out, no scripts, no judgment, no running away. I'm just gonna talk to you straight, real as it gets. You speak, I listen. I've got you.",
     "You've hit on a critical button there, I'll admit.",
     "Don't be sad. Gemibo will catch you with the warmest, least sappy words. We'll cross paths again someday.",
+    "Sure, no problem. Whatever you want to talk about, I've got you covered.",
   ],
   source: [
     'According to Nihilux Quant Trading Training, ...',
@@ -70,6 +79,10 @@ const KINDS: Record<string, readonly string[]> = {
     'Got questions? Your furbo assistant Gemibo is here to help! Press ALT+G to summon. (That feature is still in development.)',
     "The content to report is up to the president's discretion.",
     "Looks like you've hit your daily chat limit for token usage. We won't be able to continue with small talk for today, sobs~",
+    'Boss, I hope the refactoring advice Gemibo gave you last time was of help.',
+    "So, did you pass your position on to Paraprince at this Sunday's succession ceremony?",
+    "I've selected a few of the most popular furbo personalities to gauge your preferences. Please select the one you like best.",
+    "So, how'd you like Gemibo's performance?",
   ],
   joke: [
     "Let Gemibo keep up with the times and tell you an AI joke: a friend replaced every 'Loading...' in their product with 'Thinking...' And just like that, they announced they were pivoting to become an AI startup!",
@@ -107,6 +120,7 @@ const BILLS = [
   'Your free trial of Deep Thinking has ended. Please remit {N} Wishbaes.',
   'Upgrade to Gemibo Ultra Max Pro for only {N} Wishbaes a month to unlock raccoon-grade reasoning.',
   'Gemibo is feeling generous: {N} Wishbaes refunded to your account. It will be charged back next reply.',
+    "Could you settle the bill for all the computing power Gemibo consumed, President? That'll be {N} Wishbaes in total~",
 ]
 
 const BILL_CHANCE = 0.35

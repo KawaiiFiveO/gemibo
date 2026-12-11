@@ -8,6 +8,12 @@ Gemibo mod for Claude Code. Status line with usage display included.
 
 ![preview](img/preview.png)
 
+## Usage
+
+Gemibo activates automatically with a random chance (default `20`), set in the options. You can also customize text colors and turn the status line on or off.
+
+Gemibo can be activated manually with `/gemibo`, or with phrases such as "gemibo, do x" or "make no mistakes".
+
 ## Installation
 
 To install Gemibo from the marketplace:
@@ -16,7 +22,9 @@ To install Gemibo from the marketplace:
 /plugin install gemibo --marketplace KawaiiFiveO/gemibo
 ```
 
-To load the mod for one session:
+To update, manage plugins with `/plugin` -> Installed -> gemibo -> Update now.
+
+To load the mod locally for one session:
 
 ```
 claude --plugin-dir /path/to/gemibo
