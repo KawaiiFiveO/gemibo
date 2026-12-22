@@ -226,7 +226,7 @@ test('replies without marks are left alone', async $ => {
   await ui.unmount()
 })
 
-type StatusScene = { contextPercent?: number; isWorking?: boolean; kinds?: readonly string[] | null }
+type StatusScene = { contextPercent?: number; isWorking?: boolean; kinds?: readonly string[] | null; cacheMinutes?: number }
 
 // The status line as drawn, from stored figures, Gemibo's turn kinds, and whether a turn is running.
 async function drawStatus($: Engine, on: On, scene: StatusScene = {}): Promise<string> {
@@ -236,6 +236,7 @@ async function drawStatus($: Engine, on: On, scene: StatusScene = {}): Promise<s
       effort: 'high',
       contextPercent: scene.contextPercent ?? 12,
       contextWindow: 1_000_000,
+      cacheExpiresAt: Date.parse('2026-12-08T12:00:00Z') + (scene.cacheMinutes ?? 42) * 60_000,
       fiveHour: { percentUsed: 30, resetsAt: '2026-12-08T14:00:00Z' },
       sevenDay: null,
       folder: 'foo',
@@ -244,6 +245,7 @@ async function drawStatus($: Engine, on: On, scene: StatusScene = {}): Promise<s
     },
     now: Date.parse('2026-12-08T12:00:00Z'),
     turnKinds: scene.kinds ?? null,
+    refreshes: 1,
   }
   on('state.get', (_, e) => ({ value: { value: values[e.key], version: 1 } }) as never)
 
@@ -268,6 +270,19 @@ test('status line draws Gemibo, usage, and place', async ($, on) => {
   expect(drawn).toContain('#8fd19e')
   expect(drawn).toContain('#c4a484')
   expect(drawn).toContain('#5fb877')
+})
+
+test('status line shows cache time and refreshes', { options: { cacheRefresh: true } }, async ($, on) => {
+  const drawn = await drawStatus($, on)
+  for (const part of ['Cache:', '42m', '(1/4)']) expect(drawn).toContain(part)
+})
+
+test('status line shows an expired cache as cold', { options: { cacheRefresh: true } }, async ($, on) => {
+  expect(await drawStatus($, on, { cacheMinutes: -1 })).toContain('cold')
+})
+
+test('status line leaves out the cache when refresh is off', async ($, on) => {
+  expect(await drawStatus($, on)).not.toContain('Cache:')
 })
 
 for (const [name, scene, mood] of [

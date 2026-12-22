@@ -6,6 +6,7 @@ export type Line = {
   effort: string | null
   contextPercent: number | null
   contextWindow: number | null
+  cacheExpiresAt: number | null
   fiveHour: Limit | null
   sevenDay: Limit | null
   folder: string
@@ -26,6 +27,8 @@ declare module 'claude-code' {
       isForced: boolean
       chance: number | null
       turnKinds: string[] | null
+      cacheOverride: boolean | null
+      refreshes: number
     }
   }
 }

@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, Register, SessionRateLimit } from 'claude-code'
 
 import type { Limit, Line } from '../types'
+import { isCacheRefreshOn, readRefreshes } from './cache'
+import type { CacheOptions } from './cache'
 
 type On = Parameters<Register>[0]
 
@@ -10,6 +12,7 @@ const EMPTY: Line = {
   effort: null,
   contextPercent: null,
   contextWindow: null,
+  cacheExpiresAt: null,
   fiveHour: null,
   sevenDay: null,
   folder: '',
@@ -104,6 +107,7 @@ async function readUsage($: Engine): Promise<Partial<Line>> {
   return {
     contextPercent: usage.context.percent ?? null,
     contextWindow: usage.context.window || null,
+    cacheExpiresAt: usage.promptCache?.expiresAt ?? null,
     fiveHour: toLimit(limits, 'five_hour'),
     sevenDay: toLimit(limits, 'seven_day'),
   }
@@ -171,7 +175,7 @@ export async function startStatusLine($: Engine): Promise<void> {
 }
 
 // `color.good` is the color of a figure below its warning threshold.
-export function registerStatusLine(on: On, color: StatusColors): void {
+export function registerStatusLine(on: On, color: StatusColors, cacheOptions: CacheOptions): void {
   const percentColor = (percent: number, warnAt: number, badAt: number): string => {
     if (percent >= badAt) return color.bad
     if (percent >= warnAt) return color.warn
@@ -238,6 +242,21 @@ export function registerStatusLine(on: On, color: StatusColors): void {
       )
     }
 
+    const cache = async () => {
+      if (!figures.cacheExpiresAt || !(await isCacheRefreshOn($, cacheOptions))) return null
+
+      const minutes = Math.ceil((figures.cacheExpiresAt - at) / 60_000)
+
+      return (
+        <Text>
+          <Text> </Text>
+          <Text bold color={color.label}>Cache:</Text>
+          <Text color={minutes > 0 ? color.good : color.dim}>{minutes > 0 ? `${minutes}m` : 'cold'}</Text>
+          <Text color={color.dim}>{`(${await readRefreshes($)}/${cacheOptions.maxRefreshes})`}</Text>
+        </Text>
+      )
+    }
+
     const context = figures.contextPercent ?? 0
     const model = figures.version ? `Gemibo ${figures.version}` : 'Gemibo'
     const mood = toMood(figures, await read($, turnKinds), e.props.isWorking)
@@ -265,6 +284,7 @@ export function registerStatusLine(on: On, color: StatusColors): void {
             {limit('5h', figures.fiveHour)}
             <Text> </Text>
             {limit('7d', figures.sevenDay)}
+            {await cache()}
           </Text>
           <Text wrap="truncate-start">
             <Text color={color.dim}>{`/${figures.folder}`}</Text>

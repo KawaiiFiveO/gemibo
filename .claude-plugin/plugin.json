@@ -1,6 +1,6 @@
 {
   "name": "gemibo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gemibo persona with lines tinted soft green, and a colorful Gemibo status line",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -21,6 +21,18 @@
       "title": "Gemibo status line",
       "description": "Show the Gemibo status line under the prompt",
       "default": true
+    },
+    "cacheRefresh": {
+      "type": "boolean",
+      "title": "Gemibo cache refresh",
+      "description": "Refresh the 1-hour prompt cache before it expires while the session is idle",
+      "default": false
+    },
+    "cacheMaxRefreshes": {
+      "type": "number",
+      "title": "Gemibo cache refresh limit",
+      "description": "Refreshes sent in a row without a new prompt",
+      "default": 4
     },
     "statusModelColor": {
       "type": "string",

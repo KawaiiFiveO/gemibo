@@ -14,6 +14,18 @@ Gemibo activates automatically with a random chance (default `20`), set in the o
 
 Gemibo can be activated manually with `/gemibo`, or with phrases such as "gemibo, do x" or "make no mistakes".
 
+## Cache refresh
+
+Gemibo can keep the prompt cache warm while a session is idle, by sending a short background request 5 minutes before the cache expires.
+
+To enable for one session:
+
+```
+/gemibo cache on
+```
+
+To enable for every session, turn on Gemibo cache refresh in the options. Refreshes stop after 4 in a row with no new prompt; limit is set in the options.
+
 ## Installation
 
 To install Gemibo from the marketplace:

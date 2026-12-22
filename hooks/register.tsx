@@ -4,12 +4,15 @@ import type { Register } from 'claude-code'
 import type { Mode } from '../types'
 import { pickBits, pickShallowBits, swapBit } from './bits'
 import type { Situation } from './bits'
+import { armCacheRefresh, registerCacheRefresh, resetRefreshes, setCacheRefresh } from './cache'
+import type { CacheOptions } from './cache'
 import { registerInstructions } from './instructions'
 import { registerStatusLine, startStatusLine, STATUS_COLORS } from './status-line'
 import type { StatusColors } from './status-line'
 
 const DEFAULT_CHANCE = 25
 const DEFAULT_TINT = '#8fd19e'
+const DEFAULT_MAX_REFRESHES = 4
 
 // Soft pity: from the 5th miss in a row, each miss adds 15% to the chance.
 const PITY_START = 5
@@ -164,6 +167,12 @@ function toChance(value: unknown): number {
   return Number.isFinite(chance) ? Math.min(100, Math.max(0, chance)) : DEFAULT_CHANCE
 }
 
+function toCount(value: unknown, fallback: number): number {
+  const count = Number(value ?? fallback)
+
+  return Number.isFinite(count) ? Math.max(0, Math.floor(count)) : fallback
+}
+
 export const register: Register = (on, options) => {
   const chance = toChance(options.chance ?? DEFAULT_CHANCE)
   const tint = toColor(options.tint, DEFAULT_TINT)
@@ -178,6 +187,10 @@ export const register: Register = (on, options) => {
     bad: toColor(options.statusBadColor, STATUS_COLORS.bad),
   }
   const showsStatusLine = options.statusLine !== false
+  const cacheOptions: CacheOptions = {
+    isOnByDefault: options.cacheRefresh === true,
+    maxRefreshes: toCount(options.cacheMaxRefreshes, DEFAULT_MAX_REFRESHES),
+  }
 
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
@@ -194,11 +207,12 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'gemibo',
-      description: 'Gemibo on the next reply, or on, off, auto, or a 0-100 chance for the session',
-      argumentHint: '[on|off|auto|0-100]',
+      description: 'Gemibo on the next reply, or on, off, auto, a 0-100 chance, or cache refresh for the session',
+      argumentHint: '[on|off|auto|0-100|cache on|cache off]',
     })
     const result = await next(e)
     if (showsStatusLine) await startStatusLine($)
+    await armCacheRefresh($, cacheOptions)
 
     return result
   })
@@ -214,13 +228,17 @@ export const register: Register = (on, options) => {
     } else if (arg === 'on' || arg === 'off' || arg === 'auto') {
       await update($, mode, () => arg)
       text = `Gemibo mode: ${arg}.`
+    } else if (/^cache\s+(on|off)$/.test(arg)) {
+      const isOn = arg.endsWith('on')
+      await setCacheRefresh($, cacheOptions, isOn)
+      text = `Gemibo cache refresh: ${isOn ? 'on' : 'off'} for this session.`
     } else if (Number.isFinite(number)) {
       const value = toChance(number)
       await update($, chanceOverride, () => value)
       await update($, mode, () => 'auto' as Mode)
       text = `Gemibo chance: ${value}% for this session.`
     } else {
-      text = 'Usage: /gemibo [on|off|auto|0-100]'
+      text = 'Usage: /gemibo [on|off|auto|0-100|cache on|cache off]'
     }
 
     return { text, isTextDisplayOnly: true }
@@ -229,6 +247,7 @@ export const register: Register = (on, options) => {
   on('prompt.submit', async ($, e, next) => {
     const isTyped = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
     if (e.command || e.isMeta || !isTyped) return next(e)
+    await resetRefreshes($)
 
     const held = await read($, mode)
     const isHurried = HURRIES.some(hurry => hurry.test(e.text))
@@ -312,6 +331,7 @@ export const register: Register = (on, options) => {
     return <Box flexDirection="column">{parts}</Box>
   })
 
-  if (showsStatusLine) registerStatusLine(on, statusColors)
+  if (showsStatusLine) registerStatusLine(on, statusColors, cacheOptions)
+  registerCacheRefresh(on, cacheOptions)
   registerInstructions(on)
 }
