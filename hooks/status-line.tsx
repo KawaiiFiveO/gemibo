@@ -243,7 +243,17 @@ export function registerStatusLine(on: On, color: StatusColors, cacheOptions: Ca
     }
 
     const cache = async () => {
-      if (!figures.cacheExpiresAt || !(await isCacheRefreshOn($, cacheOptions))) return null
+      if (!(await isCacheRefreshOn($, cacheOptions))) return null
+      // No expiry is reported until the first response after a start or resume.
+      if (!figures.cacheExpiresAt) {
+        return (
+          <Text>
+            <Text> </Text>
+            <Text bold color={color.label}>Cache:</Text>
+            <Text color={color.dim}>N/A</Text>
+          </Text>
+        )
+      }
 
       const minutes = Math.ceil((figures.cacheExpiresAt - at) / 60_000)
 

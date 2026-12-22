@@ -226,7 +226,7 @@ test('replies without marks are left alone', async $ => {
   await ui.unmount()
 })
 
-type StatusScene = { contextPercent?: number; isWorking?: boolean; kinds?: readonly string[] | null; cacheMinutes?: number }
+type StatusScene = { contextPercent?: number; isWorking?: boolean; kinds?: readonly string[] | null; cacheMinutes?: number | null }
 
 // The status line as drawn, from stored figures, Gemibo's turn kinds, and whether a turn is running.
 async function drawStatus($: Engine, on: On, scene: StatusScene = {}): Promise<string> {
@@ -236,7 +236,8 @@ async function drawStatus($: Engine, on: On, scene: StatusScene = {}): Promise<s
       effort: 'high',
       contextPercent: scene.contextPercent ?? 12,
       contextWindow: 1_000_000,
-      cacheExpiresAt: Date.parse('2026-12-08T12:00:00Z') + (scene.cacheMinutes ?? 42) * 60_000,
+      cacheExpiresAt:
+        scene.cacheMinutes === null ? null : Date.parse('2026-12-08T12:00:00Z') + (scene.cacheMinutes ?? 42) * 60_000,
       fiveHour: { percentUsed: 30, resetsAt: '2026-12-08T14:00:00Z' },
       sevenDay: null,
       folder: 'foo',
@@ -279,6 +280,10 @@ test('status line shows cache time and refreshes', { options: { cacheRefresh: tr
 
 test('status line shows an expired cache as cold', { options: { cacheRefresh: true } }, async ($, on) => {
   expect(await drawStatus($, on, { cacheMinutes: -1 })).toContain('cold')
+})
+
+test('status line shows N/A before the cache is known', { options: { cacheRefresh: true } }, async ($, on) => {
+  expect(await drawStatus($, on, { cacheMinutes: null })).toMatch(/Cache:.*?N\/A/)
 })
 
 test('status line leaves out the cache when refresh is off', async ($, on) => {
