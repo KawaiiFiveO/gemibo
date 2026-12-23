@@ -50,7 +50,7 @@ test('short-reply prompts get a shallow opener alone', { options: { chance: 0 } 
   expect(notes.some(note => note.includes('Deep thinking in progress'))).toBe(false)
 })
 
-test('soft pity turns the bit on within 12 prompts at chance 0', { options: { chance: 0 } }, async ($, on) => {
+test('soft pity turns the bit on within 12 prompts at a tiny chance', { options: { chance: 0.001 } }, async ($, on) => {
   const notes: string[] = []
   on('prompt.submit', (_, e) => {
     notes.push(e.context?.[0] ?? '')
@@ -60,6 +60,20 @@ test('soft pity turns the bit on within 12 prompts at chance 0', { options: { ch
   for (let i = 0; i < 12; i++) await $.prompt.submit(PROMPT)
   expect(notes.slice(0, 5).every(note => OFF.test(note))).toBe(true)
   expect(notes.some(note => ON.test(note))).toBe(true)
+})
+
+test('chance 0 stays off, and its prompts add no pity', { options: { chance: 0 } }, async ($, on) => {
+  const notes: string[] = []
+  on('prompt.submit', (_, e) => {
+    notes.push(e.context?.[0] ?? '')
+
+    return { text: e.text }
+  })
+  for (let i = 0; i < 20; i++) await $.prompt.submit(PROMPT)
+  await $.command.run({ ...RUN, command: 'gemibo', args: '0.001' })
+  for (let i = 0; i < 5; i++) await $.prompt.submit(PROMPT)
+  expect(notes.length).toBe(25)
+  expect(notes.every(note => OFF.test(note))).toBe(true)
 })
 
 test('/gemibo forces the next reply, and off holds', { options: { chance: 100 } }, async ($, on) => {

@@ -10,11 +10,11 @@ import { registerInstructions } from './instructions'
 import { registerStatusLine, startStatusLine, STATUS_COLORS } from './status-line'
 import type { StatusColors } from './status-line'
 
-const DEFAULT_CHANCE = 25
+const DEFAULT_CHANCE = 20
 const DEFAULT_TINT = '#8fd19e'
 const DEFAULT_MAX_REFRESHES = 4
 
-// Soft pity: from the 5th miss in a row, each miss adds 15% to the chance.
+// Soft pity: from the 5th miss in a row, each miss adds 15% to a nonzero chance.
 const PITY_START = 5
 const PITY_STEP = 15
 
@@ -255,11 +255,13 @@ export const register: Register = (on, options) => {
     let isOn = isSummoned || held === 'on'
 
     if (!isOn && held === 'auto') {
-      const missed = await read($, misses)
       const base = (await read($, chanceOverride)) ?? chance
-      const pity = Math.max(0, missed - PITY_START + 1) * PITY_STEP
-      isOn = Math.random() * 100 < base + pity
-      await update($, misses, count => (isOn ? 0 : (count ?? 0) + 1))
+      if (base > 0) {
+        const missed = await read($, misses)
+        const pity = Math.max(0, missed - PITY_START + 1) * PITY_STEP
+        isOn = Math.random() * 100 < base + pity
+        await update($, misses, count => (isOn ? 0 : (count ?? 0) + 1))
+      }
     } else if (isOn) {
       await update($, misses, () => 0)
     }
