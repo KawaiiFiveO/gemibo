@@ -4,13 +4,22 @@ import type { Engine, MockClock } from 'claude-code/testing'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
+// How long after the last request Claude Code compacts an idle conversation.
+const IDLE_COMPACTION = 54 * MINUTE
 const PROMPT = { text: 'hi', wait: false, origin: { kind: 'composer' } } as const
 const RUN = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as const
 const ON = { options: { cacheRefresh: true } }
+const MESSAGES = [{ role: 'user' as const, text: 'hi', toolUses: [] }]
 
-type Scene = { ttl?: '5m' | '1h'; tokens?: number; percentUsed?: number; isFailing?: boolean }
+type Scene = { ttl?: '5m' | '1h'; tokens?: number; percentUsed?: number; isFailing?: boolean; status?: 'busy' | 'idle' }
 
-type World = { clock: MockClock; pings: number[]; request: () => Promise<void>; expire: () => void }
+type World = {
+  clock: MockClock
+  pings: number[]
+  request: () => Promise<void>
+  expire: () => void
+  compact: (input?: { trigger?: string; agentId?: string }) => Promise<boolean>
+}
 
 // A session whose cache lasts `ttl` from each request, with the times pings were sent.
 async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
@@ -40,6 +49,8 @@ async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
     },
   }) as never)
   on('session.measure', (_, e) => ({ changed: e.changed }))
+  on('session.info', () => ({ value: { state: { status: scene.status ?? 'idle' } } }) as never)
+  on('session.compact', () => ({ messages: MESSAGES }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
   on('ui.log', () => ({ value: undefined }) as never)
   on('model.fork', async () => {
@@ -57,15 +68,55 @@ async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
     isExpired = true
   }
 
-  return { clock, pings, request, expire }
+  // Whether the compaction ran.
+  const compact = async (input = {}) => {
+    const result = await $.session.compact({ trigger: 'auto', messages: MESSAGES, ...input } as never)
+
+    return result.skip === undefined
+  }
+
+  return { clock, pings, request, expire, compact }
 }
 
-test('refreshes 5 minutes before expiry, 4 times', ON, async ($, on) => {
+test('refreshes 10 minutes before expiry, 4 times', ON, async ($, on) => {
   const { clock, pings } = await start($, on)
-  await clock.advance(54 * MINUTE)
+  await clock.advance(49 * MINUTE)
   expect(pings).toEqual([])
   await clock.advance(10 * HOUR)
-  expect(pings).toEqual([55, 110, 165, 220].map(minutes => minutes * MINUTE))
+  expect(pings).toEqual([50, 100, 150, 200].map(minutes => minutes * MINUTE))
+})
+
+test('refreshes before idle compaction, which is skipped until refreshes stop', ON, async ($, on) => {
+  const { clock, pings, compact } = await start($, on)
+  await clock.advance(IDLE_COMPACTION)
+  expect(pings.length).toBe(1)
+  expect(await compact()).toBe(false)
+
+  await clock.advance(200 * MINUTE - IDLE_COMPACTION)
+  expect(pings.length).toBe(4)
+  await clock.advance(IDLE_COMPACTION)
+  expect(await compact()).toBe(true)
+})
+
+test('compaction in a turn, by hand, or of a subagent still runs', ON, async ($, on) => {
+  const scene: Scene = {}
+  const { compact } = await start($, on, scene)
+  expect(await compact()).toBe(false)
+  expect(await compact({ trigger: 'manual' })).toBe(true)
+  expect(await compact({ agentId: 'agent-1' })).toBe(true)
+  scene.status = 'busy'
+  expect(await compact()).toBe(true)
+})
+
+test('idle compaction runs when refresh is off', async ($, on) => {
+  const { compact } = await start($, on)
+  expect(await compact()).toBe(true)
+})
+
+test('idle compaction runs after a failed refresh', ON, async ($, on) => {
+  const { clock, compact } = await start($, on, { isFailing: true })
+  await clock.advance(IDLE_COMPACTION)
+  expect(await compact()).toBe(true)
 })
 
 test('a typed prompt resets the count', ON, async ($, on) => {
@@ -81,10 +132,10 @@ test('a request in between postpones the refresh', ON, async ($, on) => {
   const { clock, pings, request } = await start($, on)
   await clock.advance(30 * MINUTE)
   await request()
-  await clock.advance(54 * MINUTE)
+  await clock.advance(49 * MINUTE)
   expect(pings).toEqual([])
   await clock.advance(MINUTE)
-  expect(pings).toEqual([85 * MINUTE])
+  expect(pings).toEqual([80 * MINUTE])
 })
 
 test('a failed refresh is not repeated', ON, async ($, on) => {

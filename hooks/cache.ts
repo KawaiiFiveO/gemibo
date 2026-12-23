@@ -6,7 +6,8 @@ type On = Parameters<Register>[0]
 export type CacheOptions = { isOnByDefault: boolean; maxRefreshes: number }
 
 const MINUTE_MS = 60_000
-const LEAD_MS = 5 * MINUTE_MS
+// Claude Code compacts long idle conversations 6 minutes before expiry; refresh has to come first.
+const LEAD_MS = 10 * MINUTE_MS
 const MIN_TOKENS = 50_000
 const MAX_LIMIT_PERCENT = 90
 
@@ -86,5 +87,15 @@ export function registerCacheRefresh(on: On, options: CacheOptions): void {
     await armCacheRefresh($, options)
 
     return next(e)
+  })
+
+  // Skips idle compaction while a refresh is due. Compaction at the context limit runs in a turn, when status is busy.
+  on('session.compact', { trigger: 'auto' }, async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const { state } = await $.session.info()
+    if (state?.status !== 'idle' || (await readExpiry($, options)) === null) return next(e)
+    $.ui.log('cache refresh: skipped idle compaction', { to: 'debug' })
+
+    return { skip: 'Gemibo is keeping the prompt cache warm' }
   })
 }

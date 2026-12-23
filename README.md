@@ -16,7 +16,7 @@ Gemibo can be activated manually with `/gemibo`, or with phrases such as "gemibo
 
 ## Cache refresh
 
-Gemibo can keep the prompt cache warm while a session is idle, by sending a short background request 5 minutes before the cache expires.
+Gemibo can keep the prompt cache warm while a session is idle, by sending a short background request 10 minutes before the cache expires. Idle compaction is skipped until refreshes stop.
 
 To enable for one session:
 
