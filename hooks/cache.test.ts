@@ -8,7 +8,8 @@ const HOUR = 60 * MINUTE
 const IDLE_COMPACTION = 54 * MINUTE
 const PROMPT = { text: 'hi', wait: false, origin: { kind: 'composer' } } as const
 const RUN = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as const
-const ON = { options: { cacheRefresh: true } }
+const ON = { options: { cacheRefresh: true, statusLine: false } }
+const OFF = { options: { statusLine: false } }
 const MESSAGES = [{ role: 'user' as const, text: 'hi', toolUses: [] }]
 
 type Scene = { ttl?: '5m' | '1h'; tokens?: number; percentUsed?: number; isFailing?: boolean; status?: 'busy' | 'idle' }
@@ -19,6 +20,8 @@ type World = {
   request: () => Promise<void>
   expire: () => void
   compact: (input?: { trigger?: string; agentId?: string }) => Promise<boolean>
+  startTurn: (agentId?: string) => Promise<void>
+  endTurn: (agentId?: string) => Promise<void>
 }
 
 // A session whose cache lasts `ttl` from each request, with the times pings were sent.
@@ -29,6 +32,7 @@ async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
   const pings: number[] = []
   let expiresAt: number | undefined
   let isExpired = false
+  let status = scene.status ?? 'idle'
 
   const cache = () => ({
     isWarm: !isExpired && expiresAt !== undefined && expiresAt > clock.now(),
@@ -49,8 +53,12 @@ async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
     },
   }) as never)
   on('session.measure', (_, e) => ({ changed: e.changed }))
-  on('session.info', () => ({ value: { state: { status: scene.status ?? 'idle' } } }) as never)
+  on('session.info', () => ({ value: { state: { status } } }) as never)
   on('session.compact', () => ({ messages: MESSAGES }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as never)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
   on('ui.log', () => ({ value: undefined }) as never)
   on('model.fork', async () => {
@@ -68,14 +76,28 @@ async function start($: Engine, on: On, scene: Scene = {}): Promise<World> {
     isExpired = true
   }
 
-  // Whether the compaction ran.
+  const startTurn = async (agentId?: string) => {
+    if (agentId === undefined) status = 'busy'
+    await $.turn.start({ text: 'hi', turnId: 'turn-1', agentId })
+  }
+  const endTurn = async (agentId?: string) => {
+    await $.turn.complete({ turnId: 'turn-1', answer: 'hi', durationMs: 1, isAborted: false, reason: 'answer', agentId })
+    if (agentId === undefined) status = 'idle'
+  }
+
+  // Whether the compaction ran. The session is busy while compacting, as in Claude Code.
   const compact = async (input = {}) => {
+    const before = status
+    status = 'busy'
     const result = await $.session.compact({ trigger: 'auto', messages: MESSAGES, ...input } as never)
+    status = before
 
     return result.skip === undefined
   }
 
-  return { clock, pings, request, expire, compact }
+  await $.session.start({ cwd: 'C:/project', surface: 'terminal', isInteractive: true })
+
+  return { clock, pings, request, expire, compact, startTurn, endTurn }
 }
 
 test('refreshes 10 minutes before expiry, 4 times', ON, async ($, on) => {
@@ -99,16 +121,28 @@ test('refreshes before idle compaction, which is skipped until refreshes stop', 
 })
 
 test('compaction in a turn, by hand, or of a subagent still runs', ON, async ($, on) => {
-  const scene: Scene = {}
-  const { compact } = await start($, on, scene)
+  const { compact, startTurn, endTurn } = await start($, on)
   expect(await compact()).toBe(false)
   expect(await compact({ trigger: 'manual' })).toBe(true)
   expect(await compact({ agentId: 'agent-1' })).toBe(true)
-  scene.status = 'busy'
+
+  await startTurn('agent-1')
+  expect(await compact()).toBe(false)
+  await startTurn()
+  await endTurn('agent-1')
   expect(await compact()).toBe(true)
+  await endTurn()
+  expect(await compact()).toBe(false)
 })
 
-test('idle compaction runs when refresh is off', async ($, on) => {
+test('compaction runs when the mod is loaded in a turn, until it ends', ON, async ($, on) => {
+  const { compact, endTurn } = await start($, on, { status: 'busy' })
+  expect(await compact()).toBe(true)
+  await endTurn()
+  expect(await compact()).toBe(false)
+})
+
+test('idle compaction runs when refresh is off', OFF, async ($, on) => {
   const { compact } = await start($, on)
   expect(await compact()).toBe(true)
 })
@@ -164,7 +198,7 @@ test('no refresh when the cache expired before the timer fired', ON, async ($, o
   expect(pings).toEqual([])
 })
 
-test('off by default; /gemibo cache turns it on and off', async ($, on) => {
+test('off by default; /gemibo cache turns it on and off', OFF, async ($, on) => {
   const { clock, pings, request } = await start($, on)
   await clock.advance(2 * HOUR)
   expect(pings).toEqual([])

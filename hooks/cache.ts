@@ -22,6 +22,8 @@ const refreshes = atom({ plugin: 'gemibo', key: 'refreshes' } as const, 0)
 let timer: Timer | undefined
 // Expiry the last refresh was sent for. It moves only when a request succeeds, so a failed refresh isn't repeated.
 let attemptedExpiry: number | undefined
+// Whether the main loop is in a turn. Session status reads busy during compaction too.
+let isInTurn = true
 
 export async function isCacheRefreshOn($: Engine, options: CacheOptions): Promise<boolean> {
   return (await read($, cacheOverride)) ?? options.isOnByDefault
@@ -82,6 +84,16 @@ export async function setCacheRefresh($: Engine, options: CacheOptions, isOn: bo
   await armCacheRefresh($, options)
 }
 
+// Sets turn state when the mod loads, which can be mid-turn.
+export async function readTurn($: Engine): Promise<void> {
+  const { state } = await $.session.info()
+  isInTurn = state !== undefined && state.status !== 'idle'
+}
+
+export function endTurn(agentId?: string): void {
+  if (agentId === undefined) isInTurn = false
+}
+
 export function registerCacheRefresh(on: On, options: CacheOptions): void {
   on('session.measure', { changed: 'promptCache' }, async ($, e, next) => {
     await armCacheRefresh($, options)
@@ -89,11 +101,15 @@ export function registerCacheRefresh(on: On, options: CacheOptions): void {
     return next(e)
   })
 
-  // Skips idle compaction while a refresh is due. Compaction at the context limit runs in a turn, when status is busy.
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) isInTurn = true
+
+    return next(e)
+  })
+
+  // Skips idle compaction while a refresh is due. Compaction at the context limit runs in a turn.
   on('session.compact', { trigger: 'auto' }, async ($, e, next) => {
-    if (e.agentId !== undefined) return next(e)
-    const { state } = await $.session.info()
-    if (state?.status !== 'idle' || (await readExpiry($, options)) === null) return next(e)
+    if (e.agentId !== undefined || isInTurn || (await readExpiry($, options)) === null) return next(e)
     $.ui.log('cache refresh: skipped idle compaction', { to: 'debug' })
 
     return { skip: 'Gemibo is keeping the prompt cache warm' }

@@ -4,10 +4,10 @@ import type { Register } from 'claude-code'
 import type { Mode } from '../types'
 import { pickBits, pickShallowBits, swapBit } from './bits'
 import type { Situation } from './bits'
-import { armCacheRefresh, registerCacheRefresh, resetRefreshes, setCacheRefresh } from './cache'
+import { armCacheRefresh, endTurn, readTurn, registerCacheRefresh, resetRefreshes, setCacheRefresh } from './cache'
 import type { CacheOptions } from './cache'
 import { registerInstructions } from './instructions'
-import { registerStatusLine, startStatusLine, STATUS_COLORS } from './status-line'
+import { refreshPlace, registerStatusLine, startStatusLine, STATUS_COLORS } from './status-line'
 import type { StatusColors } from './status-line'
 
 const DEFAULT_CHANCE = 20
@@ -212,7 +212,16 @@ export const register: Register = (on, options) => {
     })
     const result = await next(e)
     if (showsStatusLine) await startStatusLine($)
+    await readTurn($)
     await armCacheRefresh($, cacheOptions)
+
+    return result
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    endTurn(e.agentId)
+    const result = await next(e)
+    if (showsStatusLine) await refreshPlace($)
 
     return result
   })

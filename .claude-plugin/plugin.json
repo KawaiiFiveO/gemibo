@@ -1,6 +1,6 @@
 {
   "name": "gemibo",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "description": "Gemibo persona with lines tinted soft green, and a colorful Gemibo status line",
   "types": "./types/index.d.ts",
   "userConfig": {

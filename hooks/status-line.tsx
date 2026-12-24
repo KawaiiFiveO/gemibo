@@ -174,6 +174,10 @@ export async function startStatusLine($: Engine): Promise<void> {
   })
 }
 
+export async function refreshPlace($: Engine): Promise<void> {
+  await merge($, await readPlace($))
+}
+
 // `color.good` is the color of a figure below its warning threshold.
 export function registerStatusLine(on: On, color: StatusColors, cacheOptions: CacheOptions): void {
   const percentColor = (percent: number, warnAt: number, badAt: number): string => {
@@ -201,13 +205,6 @@ export function registerStatusLine(on: On, color: StatusColors, cacheOptions: Ca
   on('classic.PostModelSwitch', async ($, e, next) => {
     const result = await next(e)
     await merge($, { version: toVersion(e.to_model) })
-
-    return result
-  })
-
-  on('turn.complete', async ($, e, next) => {
-    const result = await next(e)
-    await merge($, await readPlace($))
 
     return result
   })
