@@ -26,6 +26,16 @@ To enable for one session:
 
 To enable for every session, turn on Gemibo cache refresh in the options. Refreshes stop after 4 in a row with no new prompt; limit is set in the options.
 
+## Lines of code
+
+To count lines of code in the git repo, by language:
+
+```
+/loc
+```
+
+Only tracked files are counted; blank lines and comments are left out. Requires Python 3.10 or later.
+
 ## Installation
 
 To install Gemibo from the marketplace:

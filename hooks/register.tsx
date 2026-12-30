@@ -7,6 +7,7 @@ import type { Situation } from './bits'
 import { armCacheRefresh, endTurn, readTurn, registerCacheRefresh, resetRefreshes, setCacheRefresh } from './cache'
 import type { CacheOptions } from './cache'
 import { registerInstructions } from './instructions'
+import { registerLoc } from './loc'
 import { refreshPlace, registerStatusLine, startStatusLine, STATUS_COLORS } from './status-line'
 import type { StatusColors } from './status-line'
 
@@ -210,6 +211,11 @@ export const register: Register = (on, options) => {
       description: 'Gemibo on the next reply, or on, off, auto, a 0-100 chance, or cache refresh for the session',
       argumentHint: '[on|off|auto|0-100|cache on|cache off]',
     })
+    await $.command.register({
+      name: 'loc',
+      description: 'Count lines of code in the git repo',
+      immediate: true,
+    })
     const result = await next(e)
     if (showsStatusLine) await startStatusLine($)
     await readTurn($)
@@ -345,4 +351,5 @@ export const register: Register = (on, options) => {
   if (showsStatusLine) registerStatusLine(on, statusColors, cacheOptions)
   registerCacheRefresh(on, cacheOptions)
   registerInstructions(on)
+  registerLoc(on)
 }
